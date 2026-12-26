@@ -3376,6 +3376,162 @@ Failure behaviour, if the patch ever stops applying:
 stage would abort and no image would be produced. It fails loudly, not
 silently.
 
+## The full eight cell campaign: baseline against all patches, 2026-12-26
+
+The check the owner asked for: shipped `qcom-ppe` with `bridge_offload=0` and
+the eight `DP_EXT_IRQ` vectors parked on CPU0, against the 0934 header module
+with `bridge_offload=1` in the bridged cells plus the vectors spread on
+1,2,1,2, in both the bridged and the separated subnet topology. `ath12k`
+stayed shipped in both states, hash identical across all 24 runs. Three runs
+per cell, 20 s windows, ten streams, station `ce:2e:95:22:51:a7`. Throughput
+is the direction correct `[SUM]` line, receiver for download, sender for
+upload. Busy core s per GB is the `/proc/stat` busy tick delta times 10 ms
+over the busy direction access point byte delta, `aptx` for download and
+`aprx` for upload.
+
+The routed cells ran on a transport that has to be stated before any of their
+numbers are read. The Mac is on link only in 192.168.77.0/24 and WARP pins
+192.168.0.0/18 into utun0, so the wired server 192.168.1.2 was unreachable and
+the router itself, 192.168.77.1, served iperf3. The router terminates TCP
+instead of forwarding it. Download stays comparable to bridged download, the
+same server send path out the access point. Upload does not: it measures the
+router terminating TCP, softirq and receive processing on the endpoint, and
+no forwarded cell flow exists. Because of that, the forwarding evidence parts
+of the routed gate, `ppeany` covering 90 to 110 percent of access point bytes
+and `HW_OFFLOAD` conntrack rows proving the cell flow is offloaded, are not
+applicable and were recorded as such, not passed. The routed cells passed the
+software path, affinity and provenance checks, so their gate is weaker than
+the bridged cells' gate. The `HW_OFFLOAD` rows seen in those windows, 27 to
+51, were ambient forwarded flows.
+
+Cell medians, throughput in Mbit/s and busy core s per GB, with ranges:
+
+| cell | Mbit/s median (range) | s/GB median (range) |
+|---|---|---|
+| bridged baseline down | 898 (890 to 904) | 7.39 (6.78 to 7.44) |
+| bridged patched down | 874 (393 to 894) | 6.65 (6.34 to 6.75) |
+| bridged baseline up | 911 (633 to 921) | 3.53 (3.17 to 4.15) |
+| bridged patched up | 645 (635 to 653) | 2.29 (2.24 to 3.05) |
+| routed baseline down | 911 (888 to 916) | 8.57 (8.50 to 8.67) |
+| routed patched down | 885 (882 to 928) | 7.05 (6.93 to 7.14) |
+| routed baseline up | 636 (627 to 750) | 7.52 (7.29 to 7.56) |
+| routed patched up | 926 (654 to 928) | 7.14 (6.52 to 8.57) |
+
+The four paired comparisons, patched minus baseline by run index, against the
+`|t| >= 2.92` one tailed bar on 2 degrees of freedom this file has used
+before:
+
+| pair, metric | diffs by run | mean | se | t |
+|---|---|---|---|---|
+| bridged down, Mbit/s | +4, -511, -24 | -177 | 167.2 | -1.06 |
+| bridged down, s/GB | -1.05, -0.79, -0.03 | -0.62 | 0.31 | -2.03 |
+| bridged up, Mbit/s | +12, -258, -286 | -177 | 95.0 | -1.87 |
+| bridged up, s/GB | -1.24, -1.10, -0.92 | -1.09 | 0.09 | -11.80 |
+| routed down, Mbit/s | -34, +40, -26 | -7 | 23.4 | -0.28 |
+| routed down, s/GB | -1.56, -1.53, -1.52 | -1.54 | 0.01 | -111.08 |
+| routed up, Mbit/s | +301, +176, +18 | +165 | 81.9 | +2.02 |
+| routed up, s/GB | -1.00, +1.01, -0.15 | -0.05 | 0.58 | -0.08 |
+
+Three runs is weak evidence throughout and nothing here should be read as
+proven. What survives inspection is this. Bridged download throughput is flat,
+and with the failed run below set aside the diffs are +4 and -24, t = -0.71 on
+1 dof, which is no difference. Bridged download cost points down, every
+paired difference negative, 0.90x on medians, but t = -2.03 sits under the
+bar, so it is suggestive only. Bridged upload cost is the one comparison that
+clears the bar hard, t = -11.80, all three differences negative, 0.65x on
+medians, though both cells disagree with themselves by 28 and 35 percent on
+cost, so the direction is robust and the magnitude is not clean. Routed
+download cost drops by almost exactly the same amount in every pair, 1.52 to
+1.56 s per GB, mean 1.54, which agrees in sign and magnitude with the 1.44
+s per GB the interrupt spread section measured on the same transport, and is
+the sum of the spread plus the header fix arriving together. Routed upload is
+a router endpoint number and claims nothing.
+
+The throughput risk the campaign carries back is the bridged upload. Every
+patched run sits in the 635 to 653 band, 645, 653, 635, while the baseline
+warmed to 911 and 921 after a 633 first run. The patched per second `[SUM]`
+lines sit at 616 to 636 at the end of each window with no upward trend, so the
+window is not cutting a climb short. t = -1.87 on a bimodal baseline proves
+nothing, but every patched run is below every warmed baseline run, and if the
+pattern holds on more runs the patches trade roughly 30 percent of upload
+throughput for the CPU saving. That is a real risk to chase, not noise to
+average away.
+
+Three runs need individual statements, none of them dropped silently.
+
+Bridged patched download run 2 is a failed run, not a slow one. The per
+second `[SUM]` lines run 896 down to 696 Mbit/s for seconds 0 to 9, then every
+interval from 9.01 s reads 0.00, the sender total line reads 0.00 Bytes and
+the sidecar ends with the iperf3 broken pipe error. The router counters agree:
+1.04 GB of `aptx` against 2.36 and 2.30 in the sibling runs, 690 busy ticks
+against 1495 and 1556, and the station counters moved inside the window. Its
+throughput figure is reported above with and without it, and the without view
+is the one the table's shape rests on. Its per GB cost figure stays in the
+cost row because its counters are internally consistent, with the caveat that
+idle seconds after second 9 share the same window.
+
+Bridged patched upload run 2 is flagged as contaminated, not failed. The
+window is full, 1.71 GB moved, no iperf error, engagement counters normal, but
+the station counters jumped inside the window, delta 137423:22973, where runs 1
+and 3 show zero station delta. Something wireless ran in the background. It
+stays in and it is the reason the patched upload cell is flagged bimodal on
+cost.
+
+Routed patched upload run 3, 654 against 928 and 926, is not an outlier on the
+evidence. The sidecar has all twenty per second `[SUM]` lines, steady at 631
+to 646 through the whole window, no error, and the router counters are
+self consistent, 1.71 GB of `aprx` and 1221 busy ticks, station delta only
+264:354. Nothing failed, so it reads as real spread or slow rate adaptation
+for that association, it sits in the same 630s band the baseline showed before
+warming up, and it stays in. With it the routed upload comparison is
+suggestive, t = +2.02 under the bar on the endpoint transport.
+
+The engagement evidence separates the two datapaths cleanly. The patched
+bridged download runs moved traffic through `vp_dst` and `l2_forward` at
+661k per GB each, 660920 to 662590 across the three runs, punt 0 to 2. The
+patched bridged upload runs read 111153 to 126681 per GB on both counters,
+punt 0. The baseline bridged runs emitted the three counters empty, the
+shipped module has no fields for them, with punt 0 to 3, and the routed patched
+cells read 93 to 2830 per GB, ambient scale, which is what the router endpoint
+transport predicts since no forwarded flow exists. The comparison compares
+two different datapaths, not two labels on the same one.
+
+Provenance holds on every run. Each cell shares one md5 across its runs,
+`fa0ddaf18d1810ab55b343c5d01c43d9` for the bridged baseline,
+`799ff31d28fb88b4aa81cdd4e9066bf5` for the routed baseline, and
+`29a26eaeea6b023754f661a2a5d84f32` for all patched cells. The two states
+differ as expected on every independent axis: `coresize` 167936 shipped
+against 172032 patched, `module_patched` and the offload flag flip together,
+and the `aff` snapshot reads all zeros on every routed baseline run and
+1,2,1,2,1,2,1,2 on every routed patched run. The md5s come from different
+sources, the baseline `.text` section in memory against the swap log for the
+patched cells, so they are not same method hashes. And the end of cell dump in
+`ab-matrix2.log` reads `ppe_ko_md5=799ff31d` beside `coresize=172032`, because
+it hashes the shipped `qcom-ppe.ko` file on disk, which was never replaced,
+not the loaded patched module. Neither wrinkle weakens the comparison: the run
+level provenance and the coresize, flags, engagement counters and affinity
+snapshots all agree, and the file hash dump is simply not a statement about
+the loaded module and must not be quoted as one. The routed baseline md5 is
+the one case where the runner's own source was wrong, it reads only
+`swap-mod.log`, so the driver cross checked `swap-shipped.log` with the patched
+flag and coresize before recording.
+
+Verdict. On speed, the patches buy no measurable download throughput in
+either topology, 898 against 874 bridged and 911 against 885 routed on
+medians, and the open speed question is the bridged upload band described
+above. On CPU, every download and upload comparison in the bridged topology
+points the same way, less busy time per GB on the patched side, 0.90x
+download and 0.65x upload on medians, one comparison clears the bar and the
+other does not. Routed download shows the same saving, 8.57 against 7.05
+s per GB, with paired differences that agree to within 0.04 s per GB, and
+routed upload shows nothing, as expected on an endpoint transport. What
+remains open: the routed upload was never a forwarding measurement, so it
+needs a transport where the wired server is reachable or a second forwarding
+hop. Three runs cannot settle any of the four pairs, and the design already
+says extend to five before concluding on CPU. And the campaign used `irqset`
+instead of the driver pin, so `ath12k-irq-affinity.patch` itself, the code path
+that now ships, was not exercised on the device, only its exact effect was.
+
 ## Packaging the series: the live route does not carry 0931 to 0934, 2026-12-26
 
 Asked how the changes could ship as a package. The answer has three parts and
