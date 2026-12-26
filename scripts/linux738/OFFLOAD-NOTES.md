@@ -3437,7 +3437,10 @@ proven. What survives inspection is this. Bridged download throughput is flat,
 and with the failed run below set aside the diffs are +4 and -24, t = -0.71 on
 1 dof, which is no difference. Bridged download cost points down, every
 paired difference negative, 0.90x on medians, but t = -2.03 sits under the
-bar, so it is suggestive only. Bridged upload cost is the one comparison that
+bar, so it is suggestive only. 2026-12-26, correction: the extension to five
+runs below weakened it further, t = -1.52 on 4 dof with one pair positive, so
+it is direction only and must not be read as nearly proven. Bridged upload
+cost is the one comparison that
 clears the bar hard, t = -11.80, all three differences negative, 0.65x on
 medians, though both cells disagree with themselves by 28 and 35 percent on
 cost, so the direction is robust and the magnitude is not clean. Routed
@@ -3455,7 +3458,12 @@ window is not cutting a climb short. t = -1.87 on a bimodal baseline proves
 nothing, but every patched run is below every warmed baseline run, and if the
 pattern holds on more runs the patches trade roughly 30 percent of upload
 throughput for the CPU saving. That is a real risk to chase, not noise to
-average away.
+average away. 2026-12-26, correction: the extension to five runs below
+failed that reading. The warm-up explanation was tested with a discarded
+window per cell and the baseline first window after it still read 633, so
+the dip is not a session start effect, but two of the five pairs went
+positive and the mean difference does not reach significance. The risk is
+not settled in either direction, see the five run section below.
 
 Three runs need individual statements, none of them dropped silently.
 
@@ -3531,6 +3539,49 @@ hop. Three runs cannot settle any of the four pairs, and the design already
 says extend to five before concluding on CPU. And the campaign used `irqset`
 instead of the driver pin, so `ath12k-irq-affinity.patch` itself, the code path
 that now ships, was not exercised on the device, only its exact effect was.
+
+## Bridged upload and bridged download CPU extended to five runs, 2026-12-26
+
+Two bridged cells were extended from three to five paired runs, same method
+and same station as the campaign, one discarded warm-up window per cell
+before counting. The routed cells and the bridged upload CPU comparison are
+untouched by this, they stand as the campaign recorded them.
+
+| pair, metric | diffs by run | mean | se | t |
+|---|---|---|---|---|
+| bridged up, Mbit/s | +12, -258, -286, -274, +37 | -153.8 | 73.03 | -2.11 |
+| bridged down s/GB | -1.05, -0.79, -0.03, -0.39, +0.34 | -0.385 | 0.252 | -1.52 |
+
+The one tailed 0.05 bar on 4 dof is `|t| >= 2.132`, and neither comparison
+clears it. Bridged upload: baseline 633, 911, 921, 909, 742 against patched
+645, 653, 635, 635, 779 Mbit/s, patched mean 669 against baseline mean 823,
+a mean difference of about 19 percent with t = -2.11 just under the bar. Two
+of the five pairs went positive, so the clean separation of the three run
+campaign, every patched run below every warmed baseline run, does not
+survive. Bridged download cost: baseline 7.39, 7.44, 6.78, 6.76, 6.37 against
+patched 6.34, 6.65, 6.75, 6.37, 6.71 s per GB, patched cheaper on 4 of 5
+pairs, but the two new baseline runs came in cheap, 6.76 and 6.37, and the
+effect weakened from t = -2.03 at three runs to t = -1.52. Direction only.
+
+The warm-up explanation the campaign offered for the 633 first run was
+tested and failed. The discarded baseline warm-up window measured 910
+Mbit/s, the same as the warmed counted runs, so a first window after a
+session start was not slow. The patched warm-up read 669. The 633 is better
+explained by intermittent throughput dips that recur in both cells:
+baseline run 5 dipped to 742 mid series and patched run 5 jumped to 779, so
+at five runs the cells overlap at their edges and the campaign's clean
+separation was partly small-sample luck.
+
+What this leaves. The bridged upload throughput question is not settled in
+either direction: the mean difference is real in the data, patched 669
+against baseline 823, but it does not reach significance on five runs
+because both cells swing intermittently, by roughly 280 Mbit/s inside the
+baseline and 144 inside the patched cell. The comparison is under-powered,
+the variance is the reason, and the honest statement is neither that the
+risk was unfounded nor that the patches are guilty. What would settle it is
+more runs, enough to average down a spread of that size, not another single
+pair. The bridged download CPU saving keeps its direction, 4 of 5 pairs
+negative, and stops at that: it does not reach the bar at n = 5 either.
 
 ## Packaging the series: the live route does not carry 0931 to 0934, 2026-12-26
 
