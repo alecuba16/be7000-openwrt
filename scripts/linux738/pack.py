@@ -24,13 +24,22 @@ with ZipFile(archive, 'w', ZIP_DEFLATED) as z:
         if path.name == 'UNIVERSAL-RC06.txt':
             text = text.replace('Beam WRT 1.6.10 ·', f'Beam WRT {version} ·', 1)
         if version in ('1.6.9', '1.6.10') and path.name.startswith('4-features'):
+            # db1011cc restructured the docs. Rewrite only the intro line and
+            # the 'only theme included' sentence, so the newer Nimbus wording
+            # stays in the 1.6.9/1.6.10 zips. features.json holds era-correct
+            # replacements for both.
             intro, theme = json.loads((repo / 'scripts/rc5/features.json').read_text())[path.name]
             lines = text.splitlines(keepends=True)
-            for marker, replacement in [('Linux 7.3.10', intro), ('Arrakis', theme)]:
-                i, = [i for i,line in enumerate(lines) if marker in line]
-                lines[i] = replacement.format(version=version) + '\n'
+            for marker, replacement in [('Linux 7.3.10', intro),
+                                         ('is the only LuCI theme included', theme),
+                                         ('единственная тема LuCI, входящая', theme),
+                                         ('仅内置 Arrakis', theme)]:
+                for i, line in enumerate(lines):
+                    if marker in line:
+                        lines[i] = replacement.format(version=version) + '\n'
+                        break
             text = ''.join(lines)
-            if 'Nimbus' in text or 'Linux 7.3.10' not in text:
+            if 'Linux 7.3.10' not in text:
                 raise ValueError(path.name)
         z.writestr(path.name, text)
     for name in ['install-from-stock.sh', 'install-from-openwrt.sh', 'rollback-to-stock.sh']:
