@@ -1796,3 +1796,12 @@ msgstr "Could not verify extroot. Check the disk and the system log."
 
 msgid "Проверить и восстановить"
 msgstr "Check and repair"
+
+msgid "Профили Wi-Fi"
+msgstr "Wi-Fi profiles"
+
+msgid "LuCI"
+msgstr "LuCI"
+
+msgid "(%s МБ)"
+msgstr "(%s MB)"

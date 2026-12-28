@@ -237,7 +237,7 @@ return view.extend({
 					return;
 				var name = b.file.replace(/^.*\//, '');
 				body.appendChild(E('div', { 'class': 'bs-bk' }, [
-					E('div', {}, [ E('strong', {}, name), ' ', '(%s МБ)'.format(this.mb(b.size / 1024)) ]),
+					E('div', {}, [ E('strong', {}, name), ' ', _('(%s МБ)').format(this.mb(b.size / 1024)) ]),
 					E('div', { 'class': 'bs-mtd' }, '%s %s %s'.format((KIND[b.kind] || KIND.unknown)(), b.version || '', b.date || '')),
 					E('div', { 'class': 'bs-row' }, [
 						E('button', { 'class': 'cbi-button', 'click': ui.createHandlerFn(this, 'download', b.file) }, _('Скачать копию')),

@@ -1796,3 +1796,12 @@ msgstr "无法验证 extroot，请检查磁盘和系统日志。"
 
 msgid "Проверить и восстановить"
 msgstr "检查并修复"
+
+msgid "Профили Wi-Fi"
+msgstr "Wi-Fi 配置"
+
+msgid "LuCI"
+msgstr "LuCI"
+
+msgid "(%s МБ)"
+msgstr "(%s MB)"
