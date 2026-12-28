@@ -1,8 +1,8 @@
 # 小米 BE7000 的 ubootmax / maxpart 分区
 
-108.5 MiB 的 maxpart 分区需要 [`bootloader/maxpart/`](../bootloader/maxpart/README.zh.md) 中的替换 U-Boot。Beam WRT 镜像不包含这个 U-Boot，也不会写入引导程序或替换 MIBIB。
+108.5 MiB 的 maxpart 分区需要替换 U-Boot。包含 U-Boot 镜像、maxpart MIBIB 和刷写脚本的转换套件将在单独的后续 pull request 中提供。Beam WRT 镜像不包含这个 U-Boot，也不会写入引导程序或替换 MIBIB。
 
-原厂双槽安装继续使用小米 U-Boot。只有路由器已经是 maxpart 分区时，才按本页升级。把原厂路由器转换成 maxpart 的文件和步骤在 [`bootloader/maxpart/`](../bootloader/maxpart/README.zh.md)。
+原厂双槽安装继续使用小米 U-Boot。只有路由器已经是 maxpart 分区时，才按本页升级。把原厂路由器转换成 maxpart 不在本 pull request 的范围内。转换套件将在后续 pull request 中提供。
 
 ## 如何确认分区
 
@@ -42,10 +42,10 @@ ubinfo -a
 
 **没有经过验证的恢复方式时请停止。** 备份不等于退路：升级中断可能让唯一的槽无法启动。原厂的双槽回退在这里不适用，本仓库也没有替换 U-Boot 恢复页面可用的恢复镜像。升级前请先准备好已经验证过的镜像和恢复步骤。如果没有，就不要开始升级。
 
-任何已发布的版本都没有本分支的 maxpart 三卷检查：1.6.8、1.6.9 和 1.6.10 都没有。是否格式化唯一的 rootfs 由正在运行的系统决定，新选的 sysupgrade 文件不会提前带来自己的检查。在这些版本上，maxpart 分区会被当作普通单槽处理，即使多出一个卷也会走到格式化。第一个带这项检查的固件，是本次合并之后从本分支构建的第一个发布。在此之前，请在运行中的系统上手工执行上面的 `ubinfo -a` 检查，遇到任何多余的卷或不一致的几何参数就停下来。
+任何已发布的版本都没有本分支的 maxpart 三卷检查：1.6.8、1.6.9、1.6.10 和 1.6.11 都没有。是否格式化唯一的 rootfs 由正在运行的系统决定，新选的 sysupgrade 文件不会提前带来自己的检查。在这些版本上，maxpart 分区会被当作普通单槽处理，即使多出一个卷也会走到格式化。第一个带这项检查的固件，是本次合并之后从本分支构建的第一个发布。在此之前，请在运行中的系统上手工执行上面的 `ubinfo -a` 检查，遇到任何多余的卷或不一致的几何参数就停下来。
 
 ## 从原厂分区转换
 
-本仓库和当前 1.6.8 发布都不包含经过验证、可供替换 U-Boot 恢复页面使用的首次安装镜像。在该镜像被明确指定并核对之前，不要开始转换。`sysupgrade.bin` 是给已经在运行的 Beam WRT 使用的 tar 包。原厂 `factory.ubi` 只适用于两个 40 MiB 槽和小米 U-Boot。
+本仓库和任何已发布的版本都不包含经过验证、可供替换 U-Boot 恢复页面使用的首次安装镜像。在该镜像被明确指定并核对之前，不要开始转换。`sysupgrade.bin` 是给已经在运行的 Beam WRT 使用的 tar 包。原厂 `factory.ubi` 只适用于两个 40 MiB 槽和小米 U-Boot。
 
-把原厂路由器改成 maxpart 需要更换引导程序并写入新的分区表。固件镜像不会执行这一步。所需的 U-Boot 镜像、maxpart MIBIB、刷写脚本和转换命令在 [`bootloader/maxpart/`](../bootloader/maxpart/README.zh.md)。请先备份完整的 `bdata` 分区、原厂 `overlay`、MIBIB、两份 U-Boot 和环境分区。转换时的擦除会覆盖原厂 overlay 的一部分。这次擦除之后没有经过验证的方法退回原厂固件，所以把转换当作只能向前的一步，只有在手里已有这种分区表的已验证恢复镜像和原厂转储时才动手。转换完成后核对本页的分区表。已经在运行的 Beam WRT 之后再用 sysupgrade 升级。
+把原厂路由器改成 maxpart 需要更换引导程序并写入新的分区表。固件镜像不会执行这一步。所需的 U-Boot 镜像、maxpart MIBIB、刷写脚本和转换命令将在单独的后续 pull request 中提供。请先备份完整的 `bdata` 分区、原厂 `overlay`、MIBIB、两份 U-Boot 和环境分区。转换时的擦除会覆盖原厂 overlay 的一部分。这次擦除之后没有经过验证的方法退回原厂固件，所以把转换当作只能向前的一步，只有在手里已有这种分区表的已验证恢复镜像和原厂转储时才动手。转换完成后核对本页的分区表。已经在运行的 Beam WRT 之后再用 sysupgrade 升级。
