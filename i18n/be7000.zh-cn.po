@@ -1812,3 +1812,6 @@ msgstr "LuCI"
 
 msgid "(%s МБ)"
 msgstr "(%s MB)"
+
+msgid "Быстрые настройки"
+msgstr "快捷设置"
