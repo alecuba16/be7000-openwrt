@@ -136,9 +136,9 @@ Linux 7.3.10 &nbsp; · &nbsp; Wi-Fi 7 &nbsp; · &nbsp; IPQ9554</p>
 
 На 111 МиБ проверьте BUILD=qwrt111-local-test и три тома ubi0 в порядке kernel, rootfs, rootfs_data.
 
-На maxpart нужен один `rootfs` размером `06c80000`, те же три тома и сменный U-Boot из `bootloader/maxpart/`. Ни один выпущенный релиз не выполняет проверку трёх томов maxpart, включая 1.6.8, 1.6.9, 1.6.10 и 1.6.11: при работе с любым из них сделайте эту проверку вручную на запущенной системе. Образ прошивки U-Boot не содержит.
+На maxpart нужен один `rootfs` размером `06c80000`, те же три тома и сменный U-Boot из отдельного комплекта перевода. Ни один выпущенный релиз не выполняет проверку трёх томов maxpart, включая 1.6.8, 1.6.9, 1.6.10 и 1.6.11: при работе с любым из них сделайте эту проверку вручную на запущенной системе. Образ прошивки U-Boot не содержит.
 
-На одном слоте автоотката нет. Factory.ubi только для заводской разметки. [Как проверить разметку](docs/qwrt-install.md) · [maxpart](docs/maxpart-install.md) · [U-Boot для maxpart](bootloader/maxpart/README.md)
+На одном слоте автоотката нет. Factory.ubi только для заводской разметки. [Как проверить разметку](docs/qwrt-install.md) · [maxpart](docs/maxpart-install.md)
 
 <details>
 <summary>Как проверить образ</summary>
@@ -171,7 +171,7 @@ Linux 7.3.10 &nbsp; · &nbsp; Wi-Fi 7 &nbsp; · &nbsp; IPQ9554</p>
 ## Документация
 
 - **Настройка** · [Возможности](docs/features.md) · [Примеры настройки](docs/cookbook.md) · [Справка из ZIP](docs/instruction/4-features.txt) · [Темы LuCI](docs/themes.md) · [Beam Guard](docs/beam-guard.md)
-- **Установка и восстановление** · [Beam Installer](#beam-installer) · [Откат и проблемы](docs/instruction/3-rollback-and-problems.txt) · [QWRT](docs/qwrt-install.md) · [maxpart](docs/maxpart-install.md) · [U-Boot для maxpart](bootloader/maxpart/README.md) · [Загрузчик](docs/bootloader.md) · [Бэкап MTD](docs/mtd-backup.md) · [Слоты и extroot](docs/storage.md)
+- **Установка и восстановление** · [Beam Installer](#beam-installer) · [Откат и проблемы](docs/instruction/3-rollback-and-problems.txt) · [QWRT](docs/qwrt-install.md) · [maxpart](docs/maxpart-install.md) · [Загрузчик](docs/bootloader.md) · [Бэкап MTD](docs/mtd-backup.md) · [Слоты и extroot](docs/storage.md)
 - **Проверка и отладка** · [Замеры](docs/benchmarks.md) · [Логи загрузки](docs/debugging.md) · [Крашлоги](docs/crash-reports.md) · [Сообщить о проблеме](https://github.com/timofey-maykov/be7000-openwrt/issues)
 - **Разработка** · [Патчи](docs/patches.md) · [Сборка](docs/building.md) · [История версий](CHANGELOG.md) · [Все релизы](https://github.com/timofey-maykov/be7000-openwrt/releases)
 
