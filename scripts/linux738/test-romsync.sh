@@ -15,7 +15,32 @@ unsquashfs -quiet -no-progress -d "$tmp/check" root.squashfs
 cp -a feed "$tmp/check/tmp/driver-feed"
 cd "$tmp/check"
 if [[ ${VERSION:-} == 1.6.9 ]]; then
-    cmp "$repo/scripts/rc5/romsync" etc/init.d/be7000-romsync
+    # The pack stage renders the build ABI over the released hash in every
+    # installed upgrade script. Compare against the source with the same
+    # substitution applied, then require that ABI in the version, ROM and
+    # package checks of all three scripts.
+    abi=$(sed -n 's/^KERNEL=//p' etc/be7000-release)
+    sed "s/57e9df598282deb3ba311cb1ec2638b1/$abi/" \
+        "$repo/scripts/rc5/romsync" | cmp - etc/init.d/be7000-romsync
+    grep -Fq "KERNEL=$abi /rom/etc/be7000-release" etc/init.d/be7000-romsync
+    grep -Fq "KERNEL=$abi /rom/etc/be7000-release" usr/share/beam-169/legacy-fixes.sh
+    grep -Fq "V:7.3.10~$abi-r1" usr/share/beam-169/legacy-fixes.sh
+    grep -Fq "KERNEL=$abi' /rom/etc/be7000-release" etc/init.d/beam-lite
+    grep -Fq "V:7.3.10~$abi-r1" etc/init.d/beam-lite
+    if [ "$abi" != 57e9df598282deb3ba311cb1ec2638b1 ]; then
+        if grep -Fq 57e9df598282deb3ba311cb1ec2638b1 etc/init.d/be7000-romsync; then
+            echo "stale released hash left in etc/init.d/be7000-romsync" >&2
+            exit 1
+        fi
+        if grep -Fq 57e9df598282deb3ba311cb1ec2638b1 usr/share/beam-169/legacy-fixes.sh; then
+            echo "stale released hash left in usr/share/beam-169/legacy-fixes.sh" >&2
+            exit 1
+        fi
+        if grep -Fq 57e9df598282deb3ba311cb1ec2638b1 etc/init.d/beam-lite; then
+            echo "stale released hash left in etc/init.d/beam-lite" >&2
+            exit 1
+        fi
+    fi
 else
     cmp "$repo/overlay-files/etc/init.d/be7000-romsync" etc/init.d/be7000-romsync
 fi
@@ -47,9 +72,20 @@ grep '^luci-theme-first>' "$WORLD" >/tmp/pin
 # One dependency disappears from the new base. Keep the unaffected themes.
 sed -i '/^P:luci-theme-incompatible$/,/^$/s/^D:.*/D:missing-luci-runtime/' "$DB/installed"
 cp /tmp/updater-r8 /usr/sbin/be7000-update
+# An old-ABI extroot copy shadows the bundled qcom-ppe module. The image
+# copy in /rom must win over any bytes the overlay still carries.
+uname() { echo "$module_release"; }
+mkdir -p "/rom/lib/modules/$module_release"
+cp "/lib/modules/$module_release/qcom-ppe.ko" "/rom/lib/modules/$module_release/"
+echo old-abi >"/lib/modules/$module_release/qcom-ppe.ko"
 # A previous ROM sync may have reset the package DB but left the stale CLI.
 reconcile
 cmp /usr/sbin/be7000-update /rom/usr/sbin/be7000-update
+cmp "/lib/modules/$module_release/qcom-ppe.ko" "/rom/lib/modules/$module_release/qcom-ppe.ko"
+# The user removed the module from the merged tree: a whiteout stays out.
+rm "/lib/modules/$module_release/qcom-ppe.ko"
+reconcile
+test ! -e "/lib/modules/$module_release/qcom-ppe.ko"
 echo '# custom' >> /usr/sbin/be7000-update
 sed -i '/^P:luci-app-be7000-update$/,+1s/^V:.*/V:1.0-r8/' "$DB/installed"
 refresh_updater
