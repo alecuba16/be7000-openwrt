@@ -32,6 +32,12 @@ on:
         description: "Release tag to publish, empty means integration-<short sha>"
         type: string
         default: ""
+  # A tag push is the trigger that works from a non default branch: the
+  # dispatch API only resolves workflows on the default branch, so pushing
+  # integration-* from the integration branch is how this gets started
+  # without merging anything into main.
+  push:
+    tags: ["integration-*"]
 
 permissions:
   contents: read
@@ -61,13 +67,20 @@ jobs:
           IN_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          version="$IN_VERSION"
+          # A tag push carries no inputs: the tag name is the release tag and
+          # the version is the dispatch default.
+          if [ "${GITHUB_EVENT_NAME}" = push ]; then
+            version=1.6.9-rc1
+            tag="$GITHUB_REF_NAME"
+          else
+            version="${IN_VERSION:-1.6.9-rc1}"
+            tag="${IN_TAG:-}"
+          fi
           case "$version" in
             1.6.9|1.6.9-rc1|1.6.9-rc2|1.6.9-rc3) ;;
             1.6.6|1.6.7|1.6.8|1.6.8-rc1) ;;
             *) echo "::error::version $version has no build route in scripts/linux738/build.sh"; exit 1 ;;
           esac
-          tag="$IN_TAG"
           if [ -z "$tag" ]; then
             tag="integration-${GITHUB_SHA::12}"
           fi
@@ -186,6 +199,10 @@ jobs:
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "${assets[@]}"
             gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/notes.md"
+          elif [ "${GITHUB_EVENT_NAME}" = push ]; then
+            # The tag already exists, so it must not be created again.
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --prerelease --verify-tag \
+              --title "Beam WRT $VERSION integration ($TAG)" --notes-file "$RUNNER_TEMP/notes.md" "${assets[@]}"
           else
             gh release create "$TAG" -R "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
               --title "Beam WRT $VERSION integration ($TAG)" --notes-file "$RUNNER_TEMP/notes.md" "${assets[@]}"
