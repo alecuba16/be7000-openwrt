@@ -9,6 +9,7 @@ cd /src
 sh scripts/test-rollback-layout.sh
 sh scripts/test-slot-storage-preinit.sh
 sh scripts/linux738/test-bootconfirm-firewall.sh
+sh scripts/test-ppe-bridge-series.sh
 for suite in setup-mnt-data reclaim-overlay-space; do
     if [[ -e scripts/$suite.sh || -e scripts/test-$suite.sh ]]; then
         sh "scripts/test-$suite.sh"
