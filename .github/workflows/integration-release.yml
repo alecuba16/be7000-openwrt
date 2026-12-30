@@ -141,6 +141,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /feed/beam-1.6.0/aarch64_cortex-a73/base/beam-fixes-1.6.8-*.apk
+            /feed/beam-1.6.0/aarch64_cortex-a73/base/be7000-*-fix-1.6.8-*.apk
+            /feed/beam-1.6.0/aarch64_cortex-a73/base/luci-app-beam-*-1.6.8-*.apk
 
       - name: Prepare native ARM64 tools and verified inputs
         run: |
