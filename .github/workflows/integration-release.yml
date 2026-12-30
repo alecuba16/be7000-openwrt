@@ -18,9 +18,10 @@ name: Integration firmware release
 # fixtures: inc9.xz and inc10.xz, the LAB/compat tree, the shared deps feed,
 # and the local/beam168-check:1 image, none of which are in the repository.
 #
-# No signing key is needed: with SIGN_KEY empty build.sh mints a throwaway EC
-# key for this image and installs its public half, so the result is a test
-# image, not a production signed one.
+# No signing key is needed: the 1.6.9 maintenance route never reads one, and
+# the rebuilt kernel modules get a per-build EC key that this image trusts
+# (scripts/linux738/ppe-image.py and ath-image.py mint it). The result is a
+# test image, not a production signed release.
 on:
   workflow_dispatch:
     inputs:
@@ -193,7 +194,7 @@ jobs:
           {
             printf 'Beam WRT %s built from %s at `%s`.\n\n' "$VERSION" "${GITHUB_REF_NAME}" "${GITHUB_SHA::12}"
             printf 'Built by the fork integration workflow, not by an upstream release.\n'
-            printf 'The image is signed with a throwaway key minted for this build, so it is a test image.\n\n'
+            printf 'The rebuilt kernel modules are signed with a per-build key this image trusts, and the image is not a production signed release, so treat it as a test image.\n\n'
             printf '### SHA-256\n\n```text\n'
             sha256sum "${assets[@]}"
             printf '```\n'
