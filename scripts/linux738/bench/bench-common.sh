@@ -54,12 +54,32 @@ wait_router() { # up to WAIT_LOOPS x WAIT_STEP seconds after a reboot
 }
 
 check_relay_ip() { # $1: label of the phase asking; the router itself never forwards
-  local ours client=${CLIENT_HOST#*@}
+  local ours client=${CLIENT_HOST#*@} addrs
+  # 127.0.0.0/8 belongs to every host at once, so the cross-host
+  # comparison below would read any two distinct machines as the same
+  # one. The relay checks keep comparing every address, loopback
+  # included: a relay behind loopback terminates locally, which is the
+  # failure those checks exist to catch.
   ours=$(RT "ip -4 addr show" 2>/dev/null | grep -oE 'inet [0-9.]+' | cut -d' ' -f2) || true
   [ -n "$ours" ] || die "cannot read router addresses to validate relay ${1:-}"
+  # The client is named by an ssh target, which may be a hostname or a
+  # router address. Ask the client for its own addresses instead of
+  # comparing the target string: "root@router.lan" resolves to the router
+  # and would otherwise pass both checks below.
+  addrs=$(R2 "ip -4 addr show" 2>/dev/null | grep -oE 'inet [0-9.]+' | cut -d' ' -f2) || true
+  [ -n "$addrs" ] || die "cannot read client addresses to validate relay ${1:-}"
+  [ "$client" = "$RELAY_IP" ] && die "relay $RELAY_IP is also the client host (${1:-}), traffic would never cross the router"
   for a in $ours; do
     [ "$a" = "$RELAY_IP" ] && die "relay $RELAY_IP is an address of the router itself (${1:-}), traffic would terminate on its own stack"
-    [ "$a" = "$client" ] && die "client $client is an address of the router itself (${1:-}), the bench would measure the router against itself"
+  done
+  for a in $addrs; do
+    [ "$a" = "$RELAY_IP" ] && die "relay $RELAY_IP is an address of the client host (${1:-}), traffic would never cross the router"
+    case "$a" in 127.*) continue ;; esac
+    for c in $ours; do
+      case "$c" in 127.*) continue ;; esac
+      [ "$a" = "$c" ] || continue
+      die "client $a is an address of the router itself (${1:-}), the bench would measure the router against itself"
+    done
   done
 }
 
@@ -77,6 +97,27 @@ find_relay() {
     fi
   done
   return 1
+}
+
+relay_cpu() { # %cpu of the local relay listener. The relay is the proxy's
+  # iperf3 forwarder on the operator Mac, the same host this script runs on,
+  # so this is a local ps read, not an ssh one. Best effort only: a missing
+  # lsof, a relay on another host or a port nobody listens on blanks the
+  # sample, it never fails a leg.
+  local pids out
+  pids=$(lsof -ti tcp:"$RELAY_PORT" -sTCP:LISTEN 2>/dev/null | paste -sd, -)
+  if [ -n "$pids" ] && out=$(ps -o %cpu= -p "$pids" 2>/dev/null); then
+    # A listener that exited between lsof and ps leaves no sample. The awk
+    # sum would still print 0.0, which reads as an idle relay rather than
+    # as no reading at all, so a non numeric sample reports unavailable.
+    case "$out" in
+      *[0-9]*) out=$(printf '%s\n' "$out" | awk '{s+=$1} END {printf "%.1f", s}') ;;
+      *) out= ;;
+    esac
+  else
+    out=
+  fi
+  echo "relay_cpu: ${out:-unavailable (no local listener on port $RELAY_PORT)}"
 }
 
 usage() { # print the leading comment block of a script, minus the '# ' and
